@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#061421" />
+    <meta name="description" content="Zanurz się pod lodem Europy. Filmowe spotkanie ze świetlistym gigantem w lodowej komorze." />
+    <title>Pod lodem Europy</title>
+    <link rel="preload" href="/fonts/cormorant-garamond-regular-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class="europa-view">
+    <main id="app">
+      <img id="europa-fallback" class="ocean-fallback" src="/europa-fallback.webp" loading="lazy" alt="Półprzezroczysty świetlisty gigant przepływa przez turkusowe snopy światła w lodowej komorze" hidden />
+      <canvas id="europa" tabindex="0" aria-label="Widok pod lodem Europy" aria-describedby="europa-help"></canvas>
+      <div class="vignette" aria-hidden="true"></div>
+
+      <header id="masthead" class="masthead">
+        <a class="wordmark" href="../" aria-label="Wybierz scenę">
+          <svg viewBox="0 0 34 34" fill="none" aria-hidden="true"><path d="m4 18 6-7 4 4 6-10 10 13-7 10H11Z"/><path d="m14 15 6 6 3 7M20 21l10-3"/></svg>
+          <span class="wordmark-label">Wybierz scenę</span>
+        </a>
+        <h1 class="europa-title">Pod lodem <em>Europy</em></h1>
+        <button id="about-toggle" class="about-toggle" aria-expanded="false" aria-controls="about-panel">O scenie</button>
+      </header>
+
+      <aside id="about-panel" class="about-panel" hidden aria-labelledby="about-title">
+        <p class="eyebrow">O SCENIE</p>
+        <h2 id="about-title">Pod lodem Europy</h2>
+        <p>W komorze pod lodem przepływa świetlisty gigant. Jest częścią filmowej wizji science fiction.</p>
+        <p>Rozglądaj się myszą, przeciągnij palcem po widoku albo ustaw fokus na scenie i użyj strzałek. Przycisk Światło włącza i wyłącza reflektor.</p>
+        <button id="about-close" class="text-button">Zamknij</button>
+      </aside>
+      <footer id="bottom-bar" class="bottom-bar">
+        <div class="scene-caption"><span class="europa-hint-desktop">Mysz lub strzałki — rozglądanie</span><span class="europa-hint-touch">Przeciągnij palcem, aby się rozejrzeć</span></div>
+        <div class="control-area">
+        <div class="europa-actions">
+          <button id="sequence" class="sequence-button" type="button" data-scene-control hidden>Pomiń wstęp</button>
+          <p id="quality-status" class="quality-status" aria-live="polite"></p>
+        </div>
+        <div class="controls" role="group" aria-label="Sterowanie sceną">
+          <button id="pause" class="control-button pause-button" aria-label="Zatrzymaj animację" aria-pressed="false">
+            <svg class="pause-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10"/></svg>
+            <svg class="play-icon" viewBox="0 0 20 20" aria-hidden="true" hidden><path d="m7 4 9 6-9 6Z"/></svg>
+            <span id="pause-label">Pauza</span>
+          </button>
+          <span class="control-divider" aria-hidden="true"></span>
+          <button id="light" class="control-button light-button" aria-pressed="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m3 8 7-4v12l-7-4zM13 10h5M13 6l4-2M13 14l4 2"/></svg><span>Światło</span></button>
+          <span class="control-divider" aria-hidden="true"></span>
+          <label class="quality-control" for="quality"><span>Jakość</span><select id="quality"><option value="auto">Auto</option><option value="economy">Oszczędna</option><option value="standard">Standardowa</option><option value="realistic">Realistyczna</option></select><svg viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg></label>
+          <span class="control-divider" aria-hidden="true"></span>
+          <button id="fullscreen" class="control-button fullscreen-button" aria-label="Włącz pełny ekran" title="Pełny ekran"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3H3v4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+        </div>
+        </div>
+      </footer>
+
+      <button id="interface-toggle" class="interface-toggle" aria-pressed="false" aria-controls="masthead bottom-bar about-panel fallback-note"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5Z"/><circle cx="10" cy="10" r="2"/></svg><span>Ukryj interfejs</span></button>
+      <p id="fallback-note" class="fallback-note" hidden>Statyczny widok Europy <button id="retry" class="text-button">Uruchom ponownie</button></p>
+      <div id="loading" class="loading" role="status"><span class="loading-orbit"></span><p>Zanurzanie pod lód Europy…</p></div>
+      <p id="error-message" class="sr-only"></p>
+      <p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
+      <p id="europa-help" class="sr-only">Użyj strzałek, aby się rozejrzeć. Reflektor podąża za kierunkiem patrzenia.</p>
+    </main>
+    <script type="module" src="/src/europa-main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,77 @@
+.europa-view {
+  background: #030b18;
+  --accent: #a7e2ea;
+  --muted: #c3dadd;
+}
+
+#europa { touch-action: none; }
+#europa:focus-visible { outline: 2px solid #a7e2ea; outline-offset: -5px; }
+.europa-view .masthead, .europa-view .bottom-bar { pointer-events: none; }
+.europa-view .masthead a, .europa-view .masthead button,
+.europa-view .controls, .europa-view .sequence-button { pointer-events: auto; }
+.europa-view.interface-hidden .masthead a,
+.europa-view.interface-hidden .masthead button,
+.europa-view.interface-hidden .controls,
+.europa-view.interface-hidden .sequence-button { pointer-events: none; }
+
+.europa-view .masthead {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.5rem 1rem;
+}
+.europa-view .wordmark { justify-self: start; }
+.europa-view .about-toggle { justify-self: end; }
+.europa-view .wordmark svg { color: var(--accent); }
+.europa-view .wordmark-label { color: #f0f8f9; }
+.europa-view .europa-title {
+  font-size: clamp(1.65rem, 3vw, 2.9rem);
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-weight: 400;
+  color: #f5fcfd;
+}
+.europa-view .europa-title em { color: #b1e3ec; }
+.europa-view .vignette {
+  background: linear-gradient(180deg, #0209168a, transparent 23%, transparent 77%, #020912bd);
+}
+.europa-view .eyebrow { color: #c3e3ea; }
+.europa-view .loading { background: #081928; }
+.europa-view .loading p { color: #bddfe8; }
+.europa-view .loading-orbit { border-color: #a7dce62f; border-top-color: #a7dce6; }
+.europa-view .controls { background: #0a1b2bea; }
+.europa-view .quality-status, .europa-view .control-button, .europa-view .quality-control select { color: #ecf8fa; }
+.europa-view .light-button[aria-pressed="true"] { color: #9de8f5; }
+.europa-view .scene-caption { padding-bottom: 19px; letter-spacing: 0.03em; font-size: 14px; }
+.europa-hint-touch { display: none; }
+.europa-actions { display: flex; align-items: center; gap: 14px; }
+.europa-view .sequence-button {
+  border: 1px solid #b3d8e14a;
+  border-radius: 6px;
+  padding: 0 14px;
+  min-height: 44px;
+  background: #0a1b2bea;
+  color: #eff8fa;
+  font-size: 14px;
+}
+.europa-view .sequence-button:hover { border-color: #a7e2ea; }
+.europa-view.has-error .sequence-button { display: none; }
+
+@media (pointer: coarse) {
+  .europa-hint-touch { display: inline; }
+  .europa-hint-desktop { display: none; }
+}
+
+@media (max-width: 660px) {
+  .europa-view .masthead { grid-template-columns: 1fr auto; }
+  .europa-view .europa-title { grid-row: 2; grid-column: 1; }
+  .europa-view .quality-control > span { position: absolute; clip-path: inset(50%); }
+  .europa-view .control-divider { display: none; }
+  .europa-view .pause-button { min-width: 73px; }
+  .europa-view .light-button { gap: 4px; }
+  .europa-view .quality-control select { min-width: 0; }
+  .europa-view .control-area { gap: 7px; }
+}
+
+@media (max-height: 440px) {
+  .europa-view .fallback-note { bottom: 84px; }
+}
