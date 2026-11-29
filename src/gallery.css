@@ -1,0 +1,89 @@
+@import './typography.css';
+
+:root {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color-scheme: dark;
+  color: #f5eee7;
+  background: #101e28;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+
+.gallery {
+  width: min(100%, 90rem);
+  margin-inline: auto;
+  padding: clamp(2.5rem, 8vh, 6rem) clamp(1.25rem, 5vw, 5rem);
+}
+
+h1, h2 {
+  font: 400 1em/1 'Cormorant Garamond', Georgia, serif;
+  margin: 0;
+}
+
+h1 { font-size: clamp(3.5rem, 8vw, 7rem); margin-bottom: clamp(1.5rem, 4vw, 3rem); }
+
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(1rem, 3vw, 2rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.scene-card {
+  --edge: #aa846c;
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  aspect-ratio: 5 / 4;
+  min-height: 17rem;
+  align-items: end;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid color-mix(in srgb, var(--edge), transparent 48%);
+  border-radius: 0.65rem;
+  background: #25343b;
+}
+
+.europa-card { --edge: #88d9e7; background: #0b283b; }
+
+.scene-card:focus-visible { outline: 3px solid var(--edge); outline-offset: 5px; }
+.scene-card:hover { border-color: var(--edge); }
+
+.scene-card img, .scene-card::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.scene-card img {
+  z-index: -2;
+  object-fit: cover;
+  transition: transform 350ms ease;
+}
+
+.scene-card:hover img { transform: scale(1.035); }
+
+.scene-card::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(0deg, #07121a 0%, #07121ad1 17%, #07121a04 66%);
+}
+
+.scene-copy { padding: clamp(1.25rem, 3.5vw, 3rem); }
+.scene-copy h2 { font-size: clamp(2.4rem, 4.25vw, 4.8rem); }
+.scene-copy p { margin: 0.75rem 0 0; font-size: 1rem; color: #e7e2dd; }
+
+@media (max-width: 680px) {
+  .scenes { grid-template-columns: 1fr; }
+  .scene-card { aspect-ratio: 6 / 5; min-height: 15rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-card img { transition: none; }
+  .scene-card:hover img { transform: none; }
+}
