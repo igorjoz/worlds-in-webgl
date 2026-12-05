@@ -1,9 +1,9 @@
 import {
   AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, CylinderGeometry,
-  DoubleSide, MathUtils, Mesh, Points, Scene, ShaderMaterial, SphereGeometry, Vector3,
+  DoubleSide, LatheGeometry, MathUtils, Mesh, Points, Scene, ShaderMaterial, SphereGeometry, Vector2, Vector3,
 } from 'three';
 import type { Quality } from './config';
-import { createCavernGeometry } from './europa-cavern';
+import { createCavernGeometry, createIceNoise, probeMountPosition } from './europa-cavern';
 import { createCreature } from './europa-creature';
 import { europaCreature } from './europa-shot';
 import iceVertex from './shaders/europa-ice.vert.glsl?raw';
@@ -12,20 +12,22 @@ import waterColor from './shaders/europa-water-color.glsl?raw';
 import waterFragment from './shaders/europa-water.frag.glsl?raw';
 import lifeVertex from './shaders/europa-life.vert.glsl?raw';
 import lifeFragment from './shaders/europa-life.frag.glsl?raw';
+import lampLighting from './shaders/europa-lamp.glsl?raw';
+import lampFragment from './shaders/europa-probe.frag.glsl?raw';
 import shaftFragment from './shaders/europa-shaft.frag.glsl?raw';
 
 export const EUROPA_QUALITY = {
   economy: {
-    pixelRatio: 1, maxPixels: 960_000, iceSegments: 32, iceDetail: 1, lifeCount: 530,
-    bodySegments: 36, bodyRings: 24, ribbonSegments: 26, shafts: 1, bloom: false,
+    pixelRatio: 1, maxPixels: 960_000, iceSegments: 40, iceDetail: 0, lifeCount: 530,
+    bodySegments: 36, bodyRings: 24, ribbonSegments: 26, bloom: false,
   },
   standard: {
-    pixelRatio: 1.25, maxPixels: 1_750_000, iceSegments: 50, iceDetail: 3, lifeCount: 1120,
-    bodySegments: 64, bodyRings: 36, ribbonSegments: 52, shafts: 3, bloom: true,
+    pixelRatio: 1.25, maxPixels: 1_750_000, iceSegments: 58, iceDetail: 1, lifeCount: 1120,
+    bodySegments: 64, bodyRings: 36, ribbonSegments: 52, bloom: true,
   },
   realistic: {
-    pixelRatio: 1.5, maxPixels: 3_700_000, iceSegments: 72, iceDetail: 5, lifeCount: 1940,
-    bodySegments: 88, bodyRings: 56, ribbonSegments: 74, shafts: 4, bloom: true,
+    pixelRatio: 1.5, maxPixels: 3_700_000, iceSegments: 80, iceDetail: 2, lifeCount: 1940,
+    bodySegments: 88, bodyRings: 56, ribbonSegments: 74, bloom: true,
   },
 } as const;
 
@@ -65,24 +67,47 @@ function makeLife() {
   return geometry;
 }
 
-function shaft(
-  origin: Vector3, end: Vector3, radius: number, color: string, strength: number, time: { value: number },
-) {
-  const axis = new Vector3().subVectors(end, origin);
-  const length = axis.length();
-  axis.normalize();
-  const mesh = new Mesh(new CylinderGeometry(0.6, radius, length, 18, 1, true), new ShaderMaterial({
-    vertexShader: iceVertex, fragmentShader: shaftFragment,
-    transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, forceSinglePass: true,
-    uniforms: {
-      uOrigin: { value: origin }, uAxis: { value: axis }, uColor: { value: new Color(color) },
-      uLength: { value: length }, uRadius: { value: radius }, uStrength: { value: strength }, uTime: time,
-    },
+function createProbeLamp(aim: { value: Vector3 }, light: { value: number }) {
+  const mount = probeMountPosition();
+  const target = new Vector3(25, -12, -36);
+  const axis = new Vector3().subVectors(target, mount).normalize();
+  const origin = mount.clone().addScaledVector(axis, 1.85);
+  const length = origin.distanceTo(target);
+  const aperture = 0.21;
+  const lensRadius = 0.36;
+  const uniforms = {
+    uLampOrigin: { value: origin },
+    uLampAxis: { value: axis },
+    uLampColor: { value: new Color('#b5e3eb') },
+    uLampAperture: { value: aperture },
+    uLampLensRadius: { value: lensRadius },
+  };
+  const up = new Vector3(0, 1, 0);
+  const housingProfile = [
+    new Vector2(0, -2.04), new Vector2(0.24, -2.04), new Vector2(0.18, -1.05),
+    new Vector2(0.39, -0.82), new Vector2(0.48, -0.23), new Vector2(0.54, -0.16),
+    new Vector2(0.54, 0.05), new Vector2(lensRadius, 0.05),
+    new Vector2(lensRadius, 0), new Vector2(0, 0),
+  ];
+  const housing = new Mesh(new LatheGeometry(housingProfile, 24), new ShaderMaterial({
+    vertexShader: iceVertex, fragmentShader: waterColor + '\n' + lampLighting + '\n' + lampFragment,
+    uniforms: { ...uniforms, uAim: aim, uLight: light },
   }));
-  mesh.position.copy(origin).lerp(end, 0.5);
-  mesh.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), axis.clone().negate());
-  mesh.renderOrder = 1;
-  return mesh;
+  housing.position.copy(origin);
+  housing.quaternion.setFromUnitVectors(up, axis);
+
+  const beam = new Mesh(
+    new CylinderGeometry(lensRadius, lensRadius + aperture * length, length, 24, 1, true),
+    new ShaderMaterial({
+      vertexShader: iceVertex, fragmentShader: lampLighting + '\n' + shaftFragment,
+      transparent: true, blending: AdditiveBlending, depthWrite: false,
+      uniforms: { ...uniforms, uLength: { value: length } },
+    }),
+  );
+  beam.position.copy(origin).addScaledVector(axis, length * 0.5);
+  beam.quaternion.setFromUnitVectors(up, axis.clone().negate());
+  beam.renderOrder = 1;
+  return { housing, beam, uniforms };
 }
 
 export function createEuropaWorld(initialQuality: Quality) {
@@ -95,11 +120,15 @@ export function createEuropaWorld(initialQuality: Quality) {
   const creatureGlow = { value: 0 };
   const spotStrength = { value: 1 };
   const creature = createCreature(EUROPA_QUALITY[initialQuality], aim, light, time);
+  const lamp = createProbeLamp(aim, light);
+  const iceNoise = createIceNoise();
   const profile = EUROPA_QUALITY[initialQuality];
-  const surface = new Mesh(createCavernGeometry(profile.iceSegments, profile.iceDetail), new ShaderMaterial({
-    vertexShader: iceVertex, fragmentShader: waterColor + '\n' + iceFragment, side: DoubleSide,
+  const surface = new Mesh(createCavernGeometry(profile.iceSegments), new ShaderMaterial({
+    vertexShader: iceVertex, fragmentShader: waterColor + '\n' + lampLighting + '\n' + iceFragment,
+    side: DoubleSide,
     uniforms: {
-      uAim: aim, uLight: light, uDetail: level, uSpotStrength: spotStrength,
+      ...lamp.uniforms, uAim: aim, uLight: light, uDetail: level, uSpotStrength: spotStrength,
+      uIceNoise: { value: iceNoise },
       uCreaturePosition: { value: creature.group.position }, uCreatureGlow: creatureGlow,
     },
   }));
@@ -114,18 +143,11 @@ export function createEuropaWorld(initialQuality: Quality) {
     uniforms: { uTime: time, uPointScale: pointScale, uLight: light, uAim: aim },
   }));
   organisms.renderOrder = 2;
-  const shafts = [
-    shaft(new Vector3(-5, 22, -42), new Vector3(13, -26, -51), 9.7, '#8beeff', 0.70, time),
-    shaft(new Vector3(-10, 22, -47), new Vector3(1, -19, -58), 4.6, '#91e8f7', 0.46, time),
-    shaft(new Vector3(-2, 23, -45), new Vector3(20, -20, -60), 6.1, '#5cbfed', 0.48, time),
-    shaft(new Vector3(7, 29, -66), new Vector3(-7, -29, -74), 12.1, '#538cf0', 0.61, time),
-  ];
-  scene.add(water, surface, ...shafts, organisms, creature.group);
+  scene.add(water, surface, lamp.housing, lamp.beam, organisms, creature.group);
 
   function setDensity(quality: Quality) {
     const detail = EUROPA_QUALITY[quality];
     organisms.geometry.setDrawRange(0, detail.lifeCount);
-    shafts.forEach((mesh, index) => { mesh.visible = index < detail.shafts; });
     level.value = detail.iceDetail;
   }
   setDensity(initialQuality);
@@ -136,7 +158,7 @@ export function createEuropaWorld(initialQuality: Quality) {
     setProfile(quality: Quality) {
       const detail = EUROPA_QUALITY[quality];
       const previous = surface.geometry;
-      surface.geometry = createCavernGeometry(detail.iceSegments, detail.iceDetail);
+      surface.geometry = createCavernGeometry(detail.iceSegments);
       previous.dispose();
       creature.setDetail(detail);
       setDensity(quality);
@@ -150,11 +172,12 @@ export function createEuropaWorld(initialQuality: Quality) {
       const reveal = MathUtils.clamp((value - 4.2) / 4.1, 0, 1);
       creature.pulse.value = value < 8.3 ? -0.24 + 1.43 * reveal : ((value - 8.3) * 0.16 + 1.54) % 1.65 - 0.35;
       creatureGlow.value = 0.25 + 1.28 * Math.exp(-((value - 6.75) ** 2) / 1.5) + 0.11 * Math.sin(value * 1.4);
-      spotStrength.value = 0.24 + 0.76 * MathUtils.smoothstep(value, 0.5, 5.0);
+      spotStrength.value = 0.54 + 0.46 * MathUtils.smoothstep(value, 0.5, 5.0);
     },
     dispose() {
       creature.dispose();
-      for (const object of [water, surface, organisms, ...shafts]) {
+      iceNoise.dispose();
+      for (const object of [water, surface, organisms, lamp.housing, lamp.beam]) {
         object.geometry.dispose();
         object.material.dispose();
       }

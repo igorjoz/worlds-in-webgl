@@ -8,9 +8,9 @@ const dispose = mountScene(element<HTMLCanvasElement>('europa'), {
   create: createEuropaScene,
   onReady: scene => scene.start(),
   qualityTitle: state => ({
-    economy: 'Prostszy lód, stworzenie i światło',
-    standard: 'Szczegółowa komora i snopy światła',
-    realistic: 'Więcej detali lodu, stworzenia i światła',
+    economy: 'Warstwy lodu i światło sondy',
+    standard: 'Warstwy, spękania i ziarnistość lodu',
+    realistic: 'Drobna struktura kryształów lodu z bliska',
   })[state.active],
   bindInput(canvas, scene, { signal, announce }) {
     const light = element<HTMLButtonElement>('light');
